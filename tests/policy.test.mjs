@@ -117,7 +117,7 @@ test('MAIR-685 the cicd_version input of auto-approve.yml and gdpr-pr.yml is tra
     with:
       cicd_version: v5.13.0   # same release as the \`uses:\` ref
 `;
-  for (const file of ['.github/workflows/auto-approve.yml', '.github/workflows/gdpr-pr.yml']) {
+  for (const file of ['.github/workflows/auto-approve.yml', '.github/workflows/gdpr-pr.yml', '.github/workflows/contract-preview.yml']) {
     const managers = (preset.customManagers ?? []).filter((manager) =>
       manager.managerFilePatterns.some((p) => pattern(p)?.test(file)));
     const tracked = managers.filter((manager) => manager.depNameTemplate === 'mairie360/CICD');
