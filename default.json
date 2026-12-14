@@ -22,7 +22,7 @@
     },
     {
       "description": "Our own packages (OpenAPI contracts, bffs-lib, lib-components, mairie360_api_lib) are published by our CI and pinned right away (dev releases): no quarantine",
-      "matchPackageNames": ["/^@mairie360\\//", "mairie360_api_lib"],
+      "matchPackageNames": ["/^@mairie360\\//", "mairie360_api_lib", "mairie360_bffs_lib", "/^ghcr\\.io\\/mairie360\\//"],
       "minimumReleaseAge": null
     },
     {
@@ -72,6 +72,14 @@
       "automerge": false
     },
     {
+      "description": "MAIR-1247 (epic MAIR-1242): our own libraries (lib-components, mairie360_api_lib, mairie360_bffs_lib) and images (ghcr.io/mairie360) are released by our CI and only reach dev: bump them at once in their own PR (never in the third-party group, whose crates wait 3 days) and automerge it once the consumer's CI is green, majors included: that CI is what proves the bump, like MAIR-1060 merges a green PR. The production Dockerfile still waits for a review (last rule); the OpenAPI contracts stay bumped by hand (MAIR-998)",
+      "matchPackageNames": ["/^@mairie360\\//", "mairie360_api_lib", "mairie360_bffs_lib", "/^ghcr\\.io\\/mairie360\\//"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "groupName": "mairie360 internal",
+      "minimumReleaseAge": null,
+      "automerge": true
+    },
+    {
       "description": "No automerge for minor bumps of 0.x dependencies: they can be breaking before 1.0 (patches still automerge)",
       "matchCurrentVersion": "/^0\\./",
       "matchUpdateTypes": ["minor"],
@@ -105,9 +113,9 @@
       ]
     },
     {
-      "description": "The GDPR PR checklist (MAIR-295) and the Renovate auto-approval each pin mairie360/CICD twice, in gdpr-pr.yml and auto-approve.yml, at the `uses:` ref (github-actions manager) and in the `cicd_version` input: track the input too, so the mairie360/CICD group moves both in one PR. Each repo's renovate.json covers cicd.yml and the promote workflows.",
+      "description": "The GDPR PR checklist (MAIR-295), the Renovate auto-approval and the contract preview cleanup (MAIR-1244) each pin mairie360/CICD twice, in gdpr-pr.yml, auto-approve.yml and contract-preview.yml, at the `uses:` ref (github-actions manager) and in the `cicd_version` input: track the input too, so the mairie360/CICD group moves both in one PR. Each repo's renovate.json covers cicd.yml and the promote workflows.",
       "customType": "regex",
-      "managerFilePatterns": ["/(^|/)\\.github/workflows/(gdpr-pr|auto-approve)\\.ya?ml$/"],
+      "managerFilePatterns": ["/(^|/)\\.github/workflows/(gdpr-pr|auto-approve|contract-preview)\\.ya?ml$/"],
       "matchStrings": ["cicd_version:\\s*(?<currentValue>v\\d+\\.\\d+\\.\\d+)"],
       "depNameTemplate": "mairie360/CICD",
       "datasourceTemplate": "github-tags"
