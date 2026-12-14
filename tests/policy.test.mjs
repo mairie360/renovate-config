@@ -128,3 +128,36 @@ test('MAIR-685 the cicd_version input of auto-approve.yml and gdpr-pr.yml is tra
   assert.ok(!(preset.customManagers ?? []).some((manager) =>
     manager.managerFilePatterns.some((p) => pattern(p)?.test('.github/workflows/cicd.yml'))), 'cicd.yml stays with each repository');
 });
+
+// MAIR-1247 (epic MAIR-1242): a release of one of our libraries reaches its consumers' dev without
+// anyone: no quarantine, its own PR, automerged once the consumer's CI is green.
+for (const dep of [
+  { manager: 'cargo', packageName: 'mairie360_bffs_lib', currentVersion: '4.0.0', fileName: 'Cargo.toml' },
+  { manager: 'cargo', packageName: 'mairie360_api_lib', currentVersion: '7.0.0', fileName: 'Cargo.toml' },
+  { manager: 'npm', packageName: '@mairie360/lib-components', currentVersion: '2.15.1', fileName: 'package.json' },
+  { manager: 'docker-compose', datasource: 'docker', packageName: 'ghcr.io/mairie360/database', currentVersion: '4.0.0', fileName: 'docker-compose-e2e.yml' },
+]) {
+  for (const updateType of ['patch', 'minor', 'major']) {
+    test(`MAIR-1247 a ${updateType} release of ${dep.packageName} is proposed at once and automerged`, () => {
+      const config = resolve({ ...dep, updateType });
+      assert.equal(config.minimumReleaseAge, null);
+      assert.equal(config.automerge, true);
+      assert.notEqual(config.enabled, false);
+    });
+  }
+}
+
+test('MAIR-1247 an internal crate is not grouped with the third-party crates that wait 3 days', () => {
+  assert.equal(resolve({ manager: 'cargo', packageName: 'mairie360_bffs_lib', updateType: 'minor', currentVersion: '4.0.0' }).groupName, 'mairie360 internal');
+  assert.equal(resolve({ manager: 'cargo', packageName: 'serde', updateType: 'minor', currentVersion: '1.0.200' }).groupName, 'rust dependencies');
+});
+
+test('MAIR-1247 the production Dockerfile still waits for a review, even for our own images', () => {
+  const config = resolve({ manager: 'dockerfile', datasource: 'docker', packageName: 'ghcr.io/mairie360/database', updateType: 'minor', currentVersion: '4.0.0', fileName: 'Dockerfile' });
+  assert.equal(config.automerge, false);
+});
+
+test('MAIR-1247 the contracts stay bumped by hand (MAIR-998), the third-party majors keep their review', () => {
+  assert.equal(resolve({ manager: 'npm', datasource: 'npm', packageName: '@mairie360/mairie360-api-openapi', updateType: 'minor', currentVersion: '0.0.0-dev-1a2b3c4' }).enabled, false);
+  assert.notEqual(resolve({ manager: 'cargo', packageName: 'serde', updateType: 'major', currentVersion: '1.0.200' }).automerge, true);
+});
